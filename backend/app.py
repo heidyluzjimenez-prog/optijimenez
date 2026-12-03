@@ -1,13 +1,20 @@
 # APLICACIÓN FLASK PARA GESTIONAR EL BACKEND DE OPTI-JIMÉNEZ.
 
+import os
+from dotenv import load_dotenv
 from flask import Flask, jsonify, request, session
 from flask_cors import CORS
 from conexion import conectar
 from werkzeug.security import check_password_hash
 
+load_dotenv()
+
 app = Flask(__name__)
 
-app.config["SECRET_KEY"] = "cambia-esta-clave-por-una-clave-segura"
+app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
+
+if not app.config["SECRET_KEY"]:
+    raise RuntimeError("Falta SECRET_KEY en el archivo .env")
 
 CORS(app)
 
