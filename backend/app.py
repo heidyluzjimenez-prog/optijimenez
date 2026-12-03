@@ -2,7 +2,7 @@
 
 import os
 from dotenv import load_dotenv
-from flask import Flask, jsonify, request, session
+from flask import Flask, jsonify, request, session, render_template, redirect, url_for
 from flask_cors import CORS
 from conexion import conectar
 from werkzeug.security import check_password_hash
@@ -15,6 +15,9 @@ app.config["SECRET_KEY"] = os.getenv("SECRET_KEY")
 
 if not app.config["SECRET_KEY"]:
     raise RuntimeError("Falta SECRET_KEY en el archivo .env")
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 CORS(app)
 
@@ -170,6 +173,51 @@ def consultar_pedido(numero_pedido):
 
     return jsonify(pedido)
 
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "GET":
+        return render_template("login.html")
+
+    usuario = request.form.get("usuario", "").strip()
+    contrasena = request.form.get("contrasena", "")
+
+    conexion = conectar()
+    cursor = conexion.cursor(dictionary=True)
+
+    try:
+        cursor.execute(
+            """
+            SELECT id_usuario, nombre_usuario, clave_hash, rol
+            FROM usuario
+            WHERE nombre_usuario = %s AND activo = 1
+            """,
+            (usuario,)
+        )
+        fila = cursor.fetchone()
+    finally:
+        cursor.close()
+        conexion.close()
+
+    if fila is None or not check_password_hash(fila["clave_hash"], contrasena):
+        return render_template(
+            "login.html",
+            error="Usuario o contraseña incorrectos"
+        ), 401
+
+    session.clear()
+    session["id_usuario"] = fila["id_usuario"]
+    session["nombre_usuario"] = fila["nombre_usuario"]
+    session["rol"] = fila["rol"]
+
+    return redirect(url_for("panel"))
+
+
+@app.route("/panel")
+def panel():
+    if "id_usuario" not in session:
+        return redirect(url_for("login"))
+
+    return "Sesión iniciada correctamente"
 
 if __name__ == "__main__":
     app.run(debug=True)

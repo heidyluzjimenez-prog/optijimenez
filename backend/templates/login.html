@@ -31,7 +31,7 @@
             Panel administrativo
         </p>
 
-        <form id="form-login">
+        <form id="form-login" method="post" action="{{ url_for('login') }}">
 
             <div class="mb-3">
                 <label for="usuario" class="form-label">
@@ -69,12 +69,11 @@
 
         </form>
 
-        <div
-            id="mensaje-login"
-            class="mt-3"
-            role="status"
-            aria-live="polite"
-        ></div>
+        <div id="mensaje-login" class="mt-3" role="status" aria-live="polite">
+            {% if error %}
+                <div class="alert alert-danger">{{ error }}</div>
+            {% endif %}
+        </div>
 
     </main>
 
